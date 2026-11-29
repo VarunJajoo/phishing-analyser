@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishGuard — Phishing Email Analyser</title>
+  <meta name="description" content="Free, privacy-first phishing email analyser. All analysis runs locally in your browser — no data ever leaves your device." />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════
+       HEADER
+  ════════════════════════════════════ -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="logo">
+          <div class="logo-icon">
+            <svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M16 3L5 8v8c0 7 4.9 13.5 11 15.4C22.1 29.5 27 23 27 16V8L16 3z" fill="rgba(59,130,246,0.18)" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M11.5 16.5l3 3 6-7" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="logo-text">
+            <span class="logo-name">PhishGuard</span>
+            <span class="logo-tagline">Email Threat Analyser</span>
+          </div>
+        </div>
+
+        <div class="header-badges">
+          <span class="badge badge-privacy">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            100% Local — No Upload
+          </span>
+          <span class="badge badge-free">Free &amp; Open</span>
+          <span class="badge badge-edu">Educational Tool</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════
+       PRIVACY NOTICE BANNER
+  ════════════════════════════════════ -->
+  <div class="privacy-banner" id="privacyBanner" role="banner">
+    <div class="container">
+      <div class="privacy-inner">
+        <svg class="privacy-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="privacy-text">
+          <strong>Privacy Guarantee:</strong> All analysis happens entirely inside your web browser using JavaScript.
+          Your email content is never uploaded to any server, AI service, analytics platform, or external API.
+          No tracking. No cookies. No data collection of any kind.
+        </span>
+        <button class="privacy-close" onclick="this.closest('.privacy-banner').style.display='none'" aria-label="Dismiss privacy notice">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       EDUCATIONAL DISCLAIMER BAR
+  ════════════════════════════════════ -->
+  <div class="disclaimer-bar" role="note">
+    <div class="container">
+      <span aria-hidden="true">ℹ️</span>
+      <span>
+        <strong>Educational Triage Tool:</strong> PhishGuard identifies warning signs but
+        <strong>cannot definitively determine</strong> if an email is malicious. Always verify suspicious
+        messages through official channels. <strong>Never click links or open attachments to test them.</strong>
+      </span>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       MAIN APP
+  ════════════════════════════════════ -->
+  <main class="container main-container" id="main">
+
+    <!-- ── INPUT SECTION ── -->
+    <section class="app-card input-section" aria-label="Email input">
+      <div class="section-header">
+        <div class="section-title-row">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          <h2>Analyse Suspicious Email</h2>
+        </div>
+        <p class="section-desc">Paste the full email below — including headers for the most thorough analysis (SPF, DKIM, DMARC checks).</p>
+      </div>
+
+      <!-- Demo Selector -->
+      <div class="demo-wrap">
+        <label for="demoSelect" class="form-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Load a demo email to see how the analyser works:
+        </label>
+        <select id="demoSelect" class="demo-select" aria-label="Select a demo email">
+          <option value="">— Select a demo email —</option>
+          <optgroup label="High Risk Examples">
+            <option value="obvious_phishing">1 · Obvious Phishing (Classic)</option>
+            <option value="sophisticated_phishing">2 · Sophisticated Phishing (Realistic)</option>
+            <option value="fake_microsoft">3 · Fake Microsoft 365 Warning</option>
+            <option value="fake_parcel">4 · Fake Parcel Delivery Notice</option>
+            <option value="fake_invoice">5 · Fake Invoice / BEC Attack</option>
+          </optgroup>
+          <optgroup label="Low Risk Example">
+            <option value="legitimate">6 · Legitimate Email (GitHub Digest)</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <!-- Textarea -->
+      <div class="textarea-wrap">
+        <label for="emailInput" class="sr-only">Email content</label>
+        <textarea
+          id="emailInput"
+          class="email-textarea"
+          placeholder="Paste the full email here, including headers if available.
+
+For example, paste everything starting from:
+  From: sender@example.com
+  Reply-To: someone@otherdomain.com
+  Subject: Urgent action required
+  Received-SPF: fail
+  Authentication-Results: spf=fail; dkim=fail; dmarc=fail
+  ...body of the email..."
+          spellcheck="false"
+          autocomplete="off"
+          rows="16"
+        ></textarea>
+        <div class="textarea-footer">
+          <span id="charCount" class="char-count">0 characters</span>
+          <span class="local-note">🔒 Analysed locally — never uploaded</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="action-row">
+        <button id="analyseBtn" class="btn btn-primary" onclick="runAnalysis()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          Analyse Email
+        </button>
+        <button id="clearBtn" class="btn btn-ghost" onclick="clearAll()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Clear
+        </button>
+      </div>
+
+      <!-- Tips -->
+      <div class="tips-panel">
+        <span class="tips-title">💡 Tips for best results</span>
+        <ul class="tips-list">
+          <li>Paste full email headers (From, Reply-To, Received-SPF, DKIM-Signature, Authentication-Results) for header-based checks</li>
+          <li>Include the complete email body with any URLs, file names, or attachment references</li>
+          <li>Try the demo emails above — select one, then click <strong>Analyse Email</strong></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ── RESULTS SECTION (hidden until analysis runs) ── -->
+    <section class="results-section" id="resultsSection" style="display:none;" aria-label="Analysis results" aria-live="polite">
+
+      <!-- Score Card -->
+      <div class="app-card score-card" id="scoreCard">
+        <div class="score-card-header">
+          <h3>Risk Assessment</h3>
+          <span class="timestamp" id="analysisTimestamp"></span>
+        </div>
+
+        <div class="score-layout">
+          <!-- Gauge -->
+          <div class="gauge-wrap" aria-label="Risk score gauge">
+            <div class="gauge" id="gaugeEl"></div>
+            <div class="gauge-axis-labels">
+              <span class="axis-low">Low</span>
+              <span class="axis-high">High</span>
+            </div>
+          </div>
+
+          <!-- Info panel next to gauge -->
+          <div class="score-details">
+            <div class="classification-badge" id="classificationBadge" role="status">
+              <span id="classIcon" aria-hidden="true"></span>
+              <span id="classText"></span>
+            </div>
+
+            <div class="stat-row">
+              <div class="stat-box">
+                <span class="stat-num" id="statIndicators">0</span>
+                <span class="stat-lbl">Indicators Found</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-num" id="statCategories">0</span>
+                <span class="stat-lbl">Categories</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-num" id="statIOCs">0</span>
+                <span class="stat-lbl">IOCs Extracted</span>
+              </div>
+            </div>
+
+            <!-- Horizontal meter bar -->
+            <div class="meter-bar" role="img" aria-label="Risk level meter">
+              <div class="meter-seg seg-low"></div>
+              <div class="meter-seg seg-med"></div>
+              <div class="meter-seg seg-high"></div>
+              <div class="meter-dot" id="meterDot"></div>
+            </div>
+            <div class="meter-labels" aria-hidden="true">
+              <span>0</span><span>Low Risk</span><span>Suspicious</span><span>High Risk</span><span>100</span>
+            </div>
+
+            <p class="scoring-note">
+              Score = sum of triggered rule weights (capped at 100). Each indicator below shows its point contribution.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- IOC Panel -->
+      <div class="app-card ioc-card" id="iocPanel">
+        <div class="panel-hdr">
+          <div class="panel-hdr-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <h3>Indicators of Compromise (IOCs)</h3>
+          </div>
+          <span class="panel-sub">Automatically extracted · Click <strong>VT ↗</strong> to investigate on VirusTotal</span>
+        </div>
+        <div class="vt-notice">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>VT links open VirusTotal in a new tab. <strong>You choose</strong> what to submit — nothing is sent automatically. This keeps your privacy protected.</span>
+        </div>
+        <div class="ioc-grid" id="iocGrid"></div>
+      </div>
+
+      <!-- Findings Panel -->
+      <div class="app-card findings-card" id="findingsPanel">
+        <div class="panel-hdr">
+          <div class="panel-hdr-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <h3>Detected Warning Signs</h3>
+          </div>
+          <span class="panel-sub" id="findingsSummary"></span>
+        </div>
+        <div class="findings-list" id="findingsList"></div>
+      </div>
+
+      <!-- Recommendations Panel -->
+      <div class="app-card recs-card" id="recsPanel">
+        <div class="panel-hdr">
+          <div class="panel-hdr-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <h3>Recommended Actions</h3>
+          </div>
+        </div>
+        <div class="recs-list" id="recsList"></div>
+      </div>
+
+      <!-- Report Download & Reset -->
+      <div class="report-row">
+        <button class="btn btn-primary" onclick="downloadReport()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download Analysis Report (.txt)
+        </button>
+        <button class="btn btn-ghost" onclick="clearAll()">
+          Analyse Another Email
+        </button>
+      </div>
+
+    </section>
+    <!-- end results-section -->
+
+  </main>
+
+  <!-- ═══════════════════════════════════
+       FOOTER
+  ════════════════════════════════════ -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-brand"><strong>PhishGuard</strong> — Free, runs entirely in your browser. No server. No accounts. No tracking.</div>
+      <div class="footer-links">
+        <span>🔒 Zero data collection</span>
+        <span class="sep">·</span>
+        <span>🌐 Works offline</span>
+        <span class="sep">·</span>
+        <span>📖 Open source logic</span>
+      </div>
+      <div class="footer-disclaimer">
+        PhishGuard is an <strong>educational triage tool</strong>. It identifies common warning signs but cannot definitively determine
+        whether any email is malicious. A low score does not guarantee an email is safe. Always independently verify important
+        communications through official websites, apps, or known phone numbers. <strong>Never click links or open attachments to test them.</strong>
+      </div>
+    </div>
+  </footer>
+
+  <script src="analyser.js"></script>
+</body>
+</html>
