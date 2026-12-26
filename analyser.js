@@ -762,7 +762,7 @@ function extractIOCs(text) {
   const boring = new Set(['com','org','net','edu','gov','the','for','are','not','its']);
   while ((dm = domainRe.exec(text)) !== null) {
     const d = dm[1].toLowerCase();
-    if (!boring.has(d) && d.includes('.') && d.length > 5) domainSet.add(d);
+    if (!/\.(exe|bat|cmd|vbs|scr|msi|dll|pdf|docx?|xlsx?|rar|7z)$/.test(d) && !boring.has(d) && d.includes('.') && d.length > 5) domainSet.add(d);
   }
   iocs.domains = [...domainSet];
 
@@ -789,7 +789,7 @@ function extractIOCs(text) {
   iocs.fileHashes = [...hashes];
 
   // Attachment filenames
-  const attachRe = /\b[\w\-. ]+\.(exe|bat|cmd|ps1|vbs|jar|scr|hta|wsf|lnk|msi|dll|reg|pif|pdf|doc|docx|xls|xlsx|zip|rar|7z|gz)\b/gi;
+  const attachRe = /\b[\w\-.]+\.(exe|bat|cmd|ps1|vbs|jar|scr|hta|wsf|lnk|msi|dll|reg|pif|pdf|doc|docx|xls|xlsx|zip|rar|7z|gz)\b/gi;
   iocs.attachments = [...new Set(text.match(attachRe) || [])];
 
   return iocs;
@@ -852,7 +852,7 @@ function buildRecommendations(result) {
   r.push({ icon: '🔍', html: '<strong>Verify independently:</strong> If the email claims to be from your bank, employer, or a service you use, contact them directly via their official website, app, or a known phone number — never use contact details from the suspicious email itself.' });
 
   if (result.iocs.urls.length > 0 || result.iocs.domains.length > 0) {
-    r.push({ icon: '🔗', html: '<strong>Hover before you click:</strong> Always hover over links to see the real destination URL in your browser\'s status bar. Use the <strong>VT ↗</strong> buttons in the IOC panel above to safely research URLs on VirusTotal — nothing is submitted automatically.' });
+    r.push({ icon: '🔗', html: '<strong>Hover before you click:</strong> Always hover over links to see the real destination URL in your browser\'s status bar. Use the VirusTotal links in the indicator list to safely research URLs on VirusTotal — nothing is submitted automatically.' });
   }
 
   if (result.iocs.attachments.length > 0) {
@@ -869,8 +869,6 @@ function buildRecommendations(result) {
     r.push({ icon: '🔒', html: '<strong>If you already clicked a link or entered credentials:</strong> Change your password immediately on the real website, enable multi-factor authentication (MFA) if not already on, and check for any unauthorised account activity.' });
   }
 
-  r.push({ icon: '📚', html: '<strong>Keep building your skills:</strong> Phishing emails are designed to bypass your critical thinking. Use free resources like the <a href="https://www.ncsc.gov.uk/cyberaware" target="_blank" rel="noopener noreferrer">NCSC Cyber Aware programme</a> or the SANS Security Awareness training to sharpen your detection skills.' });
-
   return r;
 }
 
@@ -882,205 +880,63 @@ let _lastResult = null;
 
 function runAnalysis() {
   const text = document.getElementById('emailInput').value;
-  if (!text.trim()) {
-    alert('Please paste an email into the text area first, or select one of the demo emails.');
-    return;
-  }
-
-  const btn = document.getElementById('analyseBtn');
-  btn.disabled = true;
-  btn.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Analysing…`;
-
-  // Small delay so the UI updates before heavy work
-  setTimeout(() => {
-    try {
-      const result = scoreEmail(text);
-      _lastResult = result;
-      renderResults(result);
-      document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg> Analyse Email`;
-    }
-  }, 60);
+  const error = document.getElementById('inputError');
+  error.textContent = text.trim() ? '' : 'Paste an email or choose a sample first.';
+  if (!text.trim()) return;
+  _lastResult = scoreEmail(text);
+  renderResults(_lastResult);
+  if (window.innerWidth <= 860) document.getElementById('resultsSection').scrollIntoView({ block: 'start' });
 }
 
 function renderResults(result) {
-  const section = document.getElementById('resultsSection');
-  section.style.display = 'flex';
-
-  // Timestamp
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('resultsSection').style.display = 'block';
   document.getElementById('analysisTimestamp').textContent = new Date().toLocaleString();
-
-  // Gauge
-  renderGauge(result.score, result.classification);
-
-  // Classification badge
-  const badge = document.getElementById('classificationBadge');
-  badge.className = `classification-badge ${result.classification}`;
-  document.getElementById('classIcon').textContent =
-    result.classification === 'low' ? '✅' : result.classification === 'suspicious' ? '⚠️' : '🚨';
-  document.getElementById('classText').textContent = result.classLabel;
-
-  // Stats
-  document.getElementById('statIndicators').textContent = result.findings.length;
-  document.getElementById('statCategories').textContent = result.categories.length;
-  document.getElementById('statIOCs').textContent = result.iocTotal;
-
-  // Meter dot
-  document.getElementById('meterDot').style.left = `${result.score}%`;
-
-  // IOC panel
-  renderIOCs(result.iocs);
-
-  // Findings
+  const verdict = document.getElementById('verdict');
+  verdict.className = result.classification;
+  verdict.innerHTML = `<span>${result.classLabel}</span><span>${result.score}/100</span>`;
+  document.getElementById('copyBtn').textContent = 'Copy defanged';
   renderFindings(result.findings);
-
-  // Recommendations
-  renderRecs(result);
+  document.getElementById('recsList').innerHTML =
+    buildRecommendations(result).map(r => `<li>${r.html}</li>`).join('');
+  renderIOCs(result.iocs);
 }
 
-/* ── Gauge (SVG circle) ── */
-function renderGauge(score, cls) {
-  const r = 80;
-  const circ = 2 * Math.PI * r;
-  const colors = { low: '#22c55e', suspicious: '#f59e0b', high: '#ef4444' };
-  const color  = colors[cls];
+const IOC_TYPES = [
+  ['urls', 'URLs', true], ['domains', 'Domains', true], ['ipAddresses', 'IP addresses', true],
+  ['emailAddresses', 'Email addresses', false], ['fileHashes', 'File hashes', true], ['attachments', 'Attachments', false]
+];
 
-  const el = document.getElementById('gaugeEl');
-  el.innerHTML = `
-    <svg viewBox="0 0 190 190" width="190" height="190" role="img" aria-label="Risk score ${score} out of 100">
-      <circle cx="95" cy="95" r="${r}" fill="none"
-        stroke="rgba(255,255,255,0.05)" stroke-width="13"/>
-      <circle cx="95" cy="95" r="${r}" fill="none"
-        stroke="${color}" stroke-width="13"
-        stroke-linecap="round"
-        stroke-dasharray="${circ}"
-        stroke-dashoffset="${circ}"
-        transform="rotate(-90 95 95)"
-        id="_gaugeRing"
-        style="transition:stroke-dashoffset 1.3s cubic-bezier(.4,0,.2,1);
-               filter:drop-shadow(0 0 8px ${color}80);"/>
-    </svg>
-    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;">
-      <div id="_scoreNum" style="font-size:2.7rem;font-weight:700;line-height:1;
-           font-family:var(--mono);color:${color};transition:color .5s;">0</div>
-      <div style="font-size:0.78rem;color:var(--text-muted);">/ 100</div>
-    </div>
-  `;
-  el.style.position = 'relative';
-
-  setTimeout(() => {
-    const ring = document.getElementById('_gaugeRing');
-    if (ring) ring.style.strokeDashoffset = circ - (score / 100) * circ;
-    countUp('_scoreNum', 0, score, 1300);
-  }, 80);
-}
-
-function countUp(id, from, to, duration) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const start = performance.now();
-  (function tick(now) {
-    const p = Math.min((now - start) / duration, 1);
-    const ease = 1 - Math.pow(1 - p, 3);
-    el.textContent = Math.round(from + (to - from) * ease);
-    if (p < 1) requestAnimationFrame(tick);
-  })(start);
-}
-
-/* ── IOC Grid ── */
 function renderIOCs(iocs) {
-  const categories = [
-    { key: 'urls',           title: 'URLs',            icon: '🔗', vt: true  },
-    { key: 'domains',        title: 'Domains',         icon: '🌐', vt: true  },
-    { key: 'ipAddresses',    title: 'IP Addresses',    icon: '📡', vt: true  },
-    { key: 'emailAddresses', title: 'Email Addresses', icon: '📧', vt: false },
-    { key: 'fileHashes',     title: 'File Hashes',     icon: '🔍', vt: true  },
-    { key: 'attachments',    title: 'Attachments',     icon: '📎', vt: false },
-  ];
-
-  document.getElementById('iocGrid').innerHTML = categories.map(cat => {
-    const items = (iocs[cat.key] || []).slice(0, 6);
-    const total  = (iocs[cat.key] || []).length;
-    return `
-      <div class="ioc-cat">
-        <div class="ioc-cat-hdr">
-          <span>${cat.icon}</span>
-          <span class="ioc-cat-title">${cat.title}</span>
-          <span class="ioc-count-badge">${total}</span>
-        </div>
-        <div class="ioc-items">
-          ${total === 0
-            ? '<span class="ioc-empty">None detected</span>'
-            : items.map(v => `
-                <div class="ioc-item">
-                  <span class="ioc-val" title="${esc(v)}">${esc(trunc(v, 36))}</span>
-                  ${cat.vt ? `<a href="https://www.virustotal.com/gui/search/${encodeURIComponent(v)}" target="_blank" rel="noopener noreferrer" class="vt-btn" title="Search VirusTotal for this indicator (opens new tab)">VT ↗</a>` : ''}
-                </div>`)
-              .join('')
-              + (total > 6 ? `<span class="ioc-empty">+${total - 6} more</span>` : '')
-          }
-        </div>
-      </div>`;
-  }).join('');
-}
-
-/* ── Findings List ── */
-function renderFindings(findings) {
-  const summary = document.getElementById('findingsSummary');
-  const list    = document.getElementById('findingsList');
-  summary.textContent = `${findings.length} indicator${findings.length !== 1 ? 's' : ''} detected`;
-
-  if (findings.length === 0) {
-    list.innerHTML = `
-      <div class="findings-empty">
-        <span class="findings-empty-icon">✅</span>
-        <strong>No significant warning signs detected.</strong>
-        <p style="font-size:.8rem;margin-top:6px;">
-          This does not guarantee the email is safe. PhishGuard looks for known patterns —
-          sophisticated attacks may evade detection. Always verify independently.
-        </p>
-      </div>`;
-    return;
-  }
-
-  // Sort highest score first
-  const sorted = [...findings].sort((a, b) => b.score - a.score);
-
-  list.innerHTML = sorted.map((f, i) => {
-    const ptsClass = f.score >= 20 ? 'pts-high' : f.score >= 15 ? 'pts-med' : 'pts-low';
-    return `
-      <div class="finding-card sev-${f.severity}" style="animation-delay:${i * 40}ms">
-        <div class="finding-icon">${f.icon}</div>
-        <div class="finding-body">
-          <div class="finding-name">${esc(f.name)}</div>
-          <div class="finding-desc">${esc(f.description)}</div>
-          ${f.evidence ? `<div class="finding-evidence">${esc(f.evidence)}</div>` : ''}
-          <div class="finding-footer">
-            <span class="finding-category">${esc(f.category)}</span>
-            <span class="finding-pts ${ptsClass}">+${f.score} pts</span>
-          </div>
-        </div>
-      </div>`;
-  }).join('');
-}
-
-/* ── Recommendations ── */
-function renderRecs(result) {
-  const recs = buildRecommendations(result);
-  document.getElementById('recsList').innerHTML = recs.map(r => `
-    <div class="rec-item">
-      <span class="rec-icon">${r.icon}</span>
-      <span class="rec-text">${r.html}</span>
+  const html = IOC_TYPES.filter(([key]) => iocs[key].length).map(([key, title, vt]) => `
+    <div class="ioc"><strong>${title} (${iocs[key].length})</strong>
+    ${iocs[key].map(v => `<div><code>${esc(v)}</code>${vt ? `<a href="https://www.virustotal.com/gui/search/${encodeURIComponent(v)}" target="_blank" rel="noopener noreferrer">VirusTotal</a>` : ''}</div>`).join('')}
     </div>`).join('');
+  document.getElementById('iocGrid').innerHTML = html || '<div class="ioc">No indicators found.</div>';
 }
 
-/* ════════════════════════════════════════════════════════════
-   SECTION 7: REPORT GENERATION
-   Builds a plain-text incident triage report and downloads it.
-   All report generation happens in the browser — no server.
-   ════════════════════════════════════════════════════════════ */
+// Defanged indicators are safe to paste into tickets and chat.
+function defang(value) {
+  return value.replace(/^http/i, 'hxxp').replace(/\./g, '[.]').replace(/@/g, '[@]');
+}
+
+function copyIOCs() {
+  if (!_lastResult) return;
+  const text = IOC_TYPES.filter(([key]) => _lastResult.iocs[key].length)
+    .map(([key, title]) => `${title}:\n${_lastResult.iocs[key].map(defang).join('\n')}`).join('\n\n');
+  const button = document.getElementById('copyBtn');
+  navigator.clipboard.writeText(text)
+    .then(() => button.textContent = 'Copied')
+    .catch(() => button.textContent = 'Copy failed');
+}
+
+function renderFindings(findings) {
+  document.getElementById('findingsSummary').textContent = `${findings.length} rule${findings.length === 1 ? '' : 's'} matched`;
+  document.getElementById('findingsList').innerHTML = [...findings].sort((a, b) => b.score - a.score).map(f => `
+    <li class="finding sev-${f.severity}"><div><strong>${esc(f.name)}</strong><p>${esc(f.description)}</p>
+    ${f.evidence ? `<code>${esc(f.evidence)}</code>` : ''}</div><span class="pts">+${f.score}</span></li>`).join('')
+    || '<li>No known warning signs matched. Still verify the sender another way.</li>';
+}
 
 function downloadReport() {
   if (!_lastResult) { alert('Please run an analysis first.'); return; }
@@ -1209,6 +1065,8 @@ function clearAll() {
   document.getElementById('demoSelect').value = '';
   document.getElementById('charCount').textContent = '0 characters';
   document.getElementById('resultsSection').style.display = 'none';
+  document.getElementById('emptyState').style.display = 'block';
+  document.getElementById('inputError').textContent = '';
   _lastResult = null;
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1218,6 +1076,15 @@ function clearAll() {
    ════════════════════════════════════════════════════════════ */
 
 document.addEventListener('DOMContentLoaded', () => {
+
+  document.getElementById('fileInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    document.getElementById('emailInput').value = await file.text();
+    updateCharCount();
+    e.target.value = '';
+    runAnalysis();
+  });
 
   // Load demo email when selected
   const demoSelect = document.getElementById('demoSelect');
