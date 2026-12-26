@@ -2,8 +2,6 @@
 
 Paste an email with its headers and get a first-pass triage. [Live demo](https://varunjajoo.github.io/phishing-analyser/)
 
-![Screenshot](screenshot.png)
-
 ## What it does
 - Reads SPF, DKIM and DMARC results from the headers
 - Flags risky URLs (suspicious top-level domains, raw IP addresses), attachment names and reply-to mismatches
